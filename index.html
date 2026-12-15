@@ -82,6 +82,23 @@
       font-size: 1.25rem;
     }
 
+    .navbar__actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .admin-launch,
+    .admin-button {
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--accent);
+      border-radius: 0.5rem;
+      background: var(--card);
+      color: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .theme-toggle { padding: 0.5rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: var(--card); color: var(--text); cursor: pointer; }
 
     .hero {
@@ -857,6 +874,156 @@
       background: #334155;
     }
 
+    .admin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .admin-overlay[hidden],
+    .admin-editor[hidden] {
+      display: none !important;
+    }
+
+    .admin-dialog,
+    .admin-editor__panel {
+      width: min(560px, 100%);
+      max-height: calc(100vh - 2.5rem);
+      overflow-y: auto;
+      padding: 1.5rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    }
+
+    .admin-dialog h2,
+    .admin-editor__panel h2 {
+      margin-top: 0;
+    }
+
+    .admin-dialog__notice,
+    .admin-editor__notice {
+      padding: 0.85rem;
+      border-left: 4px solid var(--accent);
+      background: #eef2ff;
+      color: #334155;
+      font-size: 0.875rem;
+    }
+
+    .admin-field {
+      display: grid;
+      gap: 0.35rem;
+      margin-top: 1rem;
+    }
+
+    .admin-field input,
+    .admin-field textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.65rem;
+      border: 1px solid #94a3b8;
+      border-radius: 0.5rem;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .admin-field textarea {
+      min-height: 5.5rem;
+      resize: vertical;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    .admin-actions button {
+      padding: 0.65rem 1rem;
+      border: 1px solid var(--accent);
+      border-radius: 0.5rem;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-actions button.secondary {
+      background: var(--card);
+      color: var(--accent);
+    }
+
+    .admin-status {
+      min-height: 1.5rem;
+      margin: 0.75rem 0 0;
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    .admin-editor {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .admin-editor__panel {
+      width: min(920px, 100%);
+    }
+
+    .admin-editor__form fieldset {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+    }
+
+    .admin-editor__form legend {
+      padding: 0 0.35rem;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .portfolio-error {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 1200;
+      max-width: min(420px, calc(100% - 2rem));
+      padding: 0.75rem 1rem;
+      border: 2px solid #b91c1c;
+      border-radius: 0.75rem;
+      background: #fff;
+      color: #7f1d1d;
+      font-weight: 700;
+    }
+
+    .portfolio-error[hidden] {
+      display: none;
+    }
+
+    body.dark .admin-dialog__notice,
+    body.dark .admin-editor__notice {
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    body.dark .portfolio-error {
+      background: #450a0a;
+      color: #fecaca;
+    }
+
     @media (max-width: 640px) {
       .footer__content {
         flex-direction: column;
@@ -867,7 +1034,11 @@
     @media print {
       .navbar,
       .project-filters,
-      .back-to-top {
+      .back-to-top,
+      .admin-launch,
+      .admin-overlay,
+      .admin-editor,
+      .portfolio-error {
         display: none !important;
       }
 
@@ -891,7 +1062,10 @@
 <body>
   <nav class="navbar" aria-label="주요 메뉴">
     <a class="navbar__logo" href="#">중앙고 포트폴리오</a>
-    <button class="navbar__toggle" id="menu-toggle" type="button" aria-label="메뉴 열기" aria-controls="navbar-menu" aria-expanded="false">☰</button>
+    <div class="navbar__actions">
+      <button class="admin-launch" id="admin-launch" type="button" aria-haspopup="dialog" aria-controls="admin-auth">관리자 모드</button>
+      <button class="navbar__toggle" id="menu-toggle" type="button" aria-label="메뉴 열기" aria-controls="navbar-menu" aria-expanded="false">☰</button>
+    </div>
     <ul class="navbar__menu" id="navbar-menu">
       <li><a href="#about">소개</a></li>
       <li><a href="#projects">프로젝트</a></li>
@@ -903,7 +1077,7 @@
   </nav>
   <section class="hero">
     <span class="hero__badge">중앙고등학교 바이브코딩 시작!</span>
-    <h1>[홍길동]의 진로·탐구 포트폴리오</h1>
+    <h1>사재동의 진로·탐구 포트폴리오</h1>
     <p class="hero__subtitle">데이터와 코딩으로 사회 문제를 해결하는 예비 공학도</p>
     <div class="hero__actions">
       <a class="button" href="#projects">프로젝트 보기</a>
@@ -1125,7 +1299,7 @@
 
   <footer class="footer">
     <div class="footer__content">
-      <p class="footer__title">중앙고등학교 | [이름] 진학 포트폴리오</p>
+      <p class="footer__title">중앙고등학교 | 사재동 진학 포트폴리오</p>
       <div class="footer__email">
         <span class="footer__email-address">example@example.com</span>
         <button class="footer__copy-button" id="email-copy-button" type="button" aria-describedby="email-copy-status">이메일 복사</button>
@@ -1133,6 +1307,42 @@
       </div>
     </div>
   </footer>
+  <div class="admin-overlay" id="admin-auth" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title" hidden>
+    <div class="admin-dialog">
+      <h2 id="admin-auth-title">관리자 모드</h2>
+      <p class="admin-dialog__notice">이 비밀번호와 수정값은 이 브라우저의 localStorage에만 저장됩니다. 정적 페이지상 강력한 접근제어나 공유·동기화 기능이 아니며, 다른 브라우저나 기기에는 적용되지 않습니다.</p>
+      <p id="admin-auth-description"></p>
+      <form id="admin-auth-form">
+        <div class="admin-field">
+          <label for="admin-password">비밀번호</label>
+          <input id="admin-password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="admin-field" id="admin-confirm-field" hidden>
+          <label for="admin-password-confirm">비밀번호 확인</label>
+          <input id="admin-password-confirm" type="password" autocomplete="new-password">
+        </div>
+        <p class="admin-status" id="admin-auth-status" role="alert" aria-live="assertive"></p>
+        <div class="admin-actions">
+          <button id="admin-auth-submit" type="submit">확인</button>
+          <button class="secondary" id="admin-auth-close" type="button">닫기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="admin-editor" id="admin-editor" role="dialog" aria-modal="true" aria-labelledby="admin-editor-title" hidden>
+    <div class="admin-editor__panel">
+      <h2 id="admin-editor-title">포트폴리오 편집</h2>
+      <p class="admin-editor__notice">이 브라우저에만 저장됩니다. 저장하지 않은 변경은 새로고침 시 사라지며, 이 기능은 정적 페이지상 강력한 접근제어가 아닙니다.</p>
+      <form class="admin-editor__form" id="admin-editor-form"></form>
+      <p class="admin-status" id="admin-editor-status" role="status" aria-live="polite"></p>
+      <div class="admin-actions">
+        <button id="admin-save" type="button">저장</button>
+        <button class="secondary" id="admin-cancel" type="button">변경 취소</button>
+        <button class="secondary" id="admin-logout" type="button">로그아웃</button>
+      </div>
+    </div>
+  </div>
+  <p class="portfolio-error" id="portfolio-error" role="alert" aria-live="assertive" hidden></p>
   <div class="project-modal" id="project-modal" role="dialog" aria-modal="true" aria-labelledby="project-modal-title" hidden>
     <div class="project-modal__backdrop" data-modal-close></div>
     <div class="project-modal__panel">
@@ -1153,7 +1363,7 @@
     </div>
   </div>
   <button class="back-to-top" id="back-to-top" type="button" aria-label="맨 위로 이동" aria-hidden="true">↑ 맨 위로</button>
-  <script>
+  <script type="text/plain" id="legacy-script">
     const menuToggle = document.getElementById("menu-toggle");
     const menu = document.getElementById("navbar-menu");
     menuToggle.onclick = () => {
@@ -1334,6 +1544,798 @@
         }, 1800);
       }
     };
+  </script>
+  <script>
+    (() => {
+      const CONTENT_KEY = "sajaedong_portfolio_content_v1";
+      const CREDENTIAL_KEY = "sajaedong_admin_password_v1";
+      const STORAGE_PROBE_KEY = "sajaedong_storage_probe_v1";
+      const PBKDF2_ITERATIONS = 250000;
+
+      const DEFAULT_DATA = {
+        heroTitle: "사재동의 진로·탐구 포트폴리오",
+        heroSubtitle: "데이터와 코딩으로 사회 문제를 해결하는 예비 공학도",
+        about: {
+          vision: [
+            "예시 1. 희망 전공은 소프트웨어학과입니다.",
+            "예시 2. 관심 키워드는 데이터 분석과 문제 해결입니다.",
+            "예시 3. 데이터와 코딩으로 사회 문제를 이해하고, 실용적인 해결책을 만드는 공학도를 목표로 합니다."
+          ],
+          career: [
+            "예시 — 공학 계열",
+            "예시 — 사회 문제 해결",
+            "예시 — 데이터 분석·코딩"
+          ],
+          keywords: ["#문제해결", "#데이터분석", "#협업"]
+        },
+        stats: [
+          { number: "4건", label: "수행 프로젝트 (예시)" },
+          { number: "6편", label: "심화 탐구 보고서 (예시)" },
+          { number: "12권", label: "진로 연계 독서 (예시)" }
+        ],
+        subjects: [
+          { title: "정보·프로그래밍", text: "예시 — 데이터를 정리하고 간단한 프로그램으로 문제 해결 과정을 구현합니다." },
+          { title: "확률과 통계", text: "예시 — 자료를 분석해 확률적 근거를 바탕으로 해석하고 결과를 제시합니다." },
+          { title: "과학 탐구 실험", text: "예시 — 가설을 세우고 실험 데이터를 기록·비교하여 탐구 결론을 도출합니다." }
+        ],
+        projects: [
+          {
+            category: "웹·코딩",
+            title: "예시 프로젝트 1",
+            summary: "예시 — 탐구 질문과 데이터 분석 과정을 간단히 정리한 프로젝트입니다.",
+            tools: ["HTML", "CSS", "JS"],
+            icon: "💻",
+            detail: {
+              motive: "예시 — 탐구 질문을 쉽게 정리하고 결과를 한눈에 보여줄 필요를 느꼈습니다.",
+              process: "예시 — 화면 구조를 나누고 반응형 스타일과 다크모드 전환을 단계별로 적용했습니다.",
+              reflection: "예시 — 사용자에게 필요한 정보를 간결하게 전달하는 화면 설계의 중요성을 배웠습니다."
+            }
+          },
+          {
+            category: "교과탐구",
+            title: "예시 프로젝트 2",
+            summary: "예시 — 코딩으로 문제 해결 절차를 구현한 바이브코딩 프로젝트입니다.",
+            tools: ["HTML", "JS"],
+            icon: "🔬",
+            detail: {
+              motive: "예시 — 코딩으로 문제 해결 절차를 직접 확인해 보고 싶었습니다.",
+              process: "예시 — 입력값을 처리하고 결과를 표시하는 작은 프로그램을 순서대로 구현했습니다.",
+              reflection: "예시 — 문제를 작은 단계로 나누면 오류를 찾고 개선하기 쉬워진다는 점을 느꼈습니다."
+            }
+          },
+          {
+            category: "동아리",
+            title: "예시 프로젝트 3",
+            summary: "예시 — 조사 결과를 시각적으로 표현하고 개선점을 제안한 탐구입니다.",
+            tools: ["HTML", "JS"],
+            icon: "📊",
+            detail: {
+              motive: "예시 — 조사 결과를 보기 쉽게 정리하고 개선점을 제안하고 싶었습니다.",
+              process: "예시 — 자료를 표와 그래프 형태로 구성하고 의미를 비교해 개선 방향을 정리했습니다.",
+              reflection: "예시 — 데이터의 표현 방식에 따라 전달되는 내용이 달라질 수 있다는 점을 배웠습니다."
+            }
+          },
+          {
+            category: "웹·코딩",
+            title: "예시 — Ollama 학습 도우미",
+            summary: "Ollama를 활용해 예시 질문에 답하는 대화형 화면을 구성합니다.",
+            tools: ["Ollama", "HTML", "JS"],
+            icon: "🤖",
+            detail: {
+              motive: "예시 — 학습 질문을 입력하면 예시 답변을 확인할 수 있는 화면을 만들어 보고 싶었습니다.",
+              process: "예시 — 질문 입력과 답변 표시 흐름을 구성하고 대화형 화면의 기본 동작을 구현했습니다.",
+              reflection: "예시 — 대화형 도구를 사용할 때 입력 내용과 결과를 명확히 구분하는 것이 중요하다고 느꼈습니다."
+            }
+          }
+        ],
+        roadmap: {
+          intro: "예시 — 학년별로 관심 분야를 넓히고 전공과 연결하는 성장 흐름입니다.",
+          steps: [
+            { year: "1학년 · 기초 탐색", title: "관심 분야와 학습 습관 탐색", text: "예시 — 여러 교과와 활동을 경험하며 관심 주제를 기록하고, 기본적인 탐구·코딩 습관을 만들어 갑니다." },
+            { year: "2학년 · 심화 탐구", title: "관심 주제를 깊이 탐구", text: "예시 — 선택한 주제의 탐구 질문을 세우고 자료 분석이나 프로젝트를 통해 근거와 결과를 정리합니다." },
+            { year: "3학년 · 전공 연결", title: "진로와 전공을 구체적으로 연결", text: "예시 — 탐구 결과와 경험을 바탕으로 희망 전공의 핵심 역량을 확인하고 진로 목표를 구체화합니다." }
+          ]
+        },
+        reading: {
+          intro: "예시 — 읽은 책의 핵심 인용구와 진로 관심사를 연결해 기록합니다.",
+          books: [
+            {
+              title: "예시 도서명 — 생각에 관한 생각",
+              author: "저자: 예시 — 다니엘 카너먼",
+              quote: "예시 인용구 — 빠른 직관과 느린 판단이 함께 작동한다는 점을 떠올리게 합니다.",
+              connection: "내 진로와의 연결점: 예시 — 데이터 해석에서 직관과 논리적 검증을 함께 사용하려 합니다."
+            },
+            {
+              title: "예시 도서명 — 사피엔스",
+              author: "저자: 예시 — 유발 하라리",
+              quote: "예시 인용구 — 큰 변화는 사람들의 공동 신념과 연결된다는 점을 생각하게 합니다.",
+              connection: "내 진로와의 연결점: 예시 — 기술 개발이 사회와 사람에게 미치는 영향을 함께 살피려 합니다."
+            },
+            {
+              title: "예시 도서명 — 디자인 씽킹",
+              author: "저자: 예시 — 팀 브라운",
+              quote: "예시 인용구 — 사람의 필요를 이해한 뒤 여러 가능성을 실험하는 과정이 중요합니다.",
+              connection: "내 진로와의 연결점: 예시 — 공학 문제를 해결할 때 사용자 관점과 시제품 실험을 활용하려 합니다."
+            }
+          ]
+        },
+        activities: [
+          { period: "2024 1학기", name: "예시 — 교내 탐구 발표", type: "교내 활동", result: "예시 — 발표 자료 정리 및 팀 내 역할 수행" },
+          { period: "2024 2학기", name: "예시 — 코딩 동아리 프로젝트", type: "동아리", result: "예시 — 화면 구현 담당 및 결과 공유" },
+          { period: "2025 1학기", name: "예시 — 진로 연계 독서 탐구", type: "독서·탐구", result: "예시 — 핵심 내용 요약 및 진로 연결" },
+          { period: "2025 2학기", name: "예시 — 학습 콘텐츠 제작", type: "교내 활동", result: "예시 — 콘텐츠 기획 및 피드백 반영" }
+        ],
+        activitySummary: {
+          title: "학교 활동 4줄 요약 — 예시",
+          intro: "예시 — 아래 문장은 입학사정관에게 활동의 의미를 전달하는 구조입니다. 실제 활동의 사실과 수치로 교체하세요.",
+          motive: "예시 — 급식 잔반을 줄이는 캠페인의 효과를 확인하고 싶은 문제의식에서 출발했습니다.",
+          process: "예시 — 잔반 기록을 기간별로 정리하고 메뉴·시간대별 차이를 비교하며 원인 가설을 세웠습니다.",
+          result: "예시 — 분석 결과를 표와 그래프로 정리해 개선 아이디어를 제안하고 팀과 공유했습니다.",
+          learned: "예시 — 데이터의 기준과 한계를 밝히고 분석 결과를 구체적인 개선 행동과 연결하는 법을 배웠습니다."
+        },
+        contact: {
+          name: "사재동",
+          email: "example@example.com"
+        }
+      };
+
+      const clone = value => JSON.parse(JSON.stringify(value));
+      const setText = (selector, text) => {
+        const element = document.querySelector(selector);
+        if (element) element.textContent = String(text);
+      };
+      const setParagraph = (selector, prefix, text) => {
+        const element = document.querySelector(selector);
+        if (!element) return;
+        const strong = document.createElement("strong");
+        strong.textContent = prefix;
+        element.replaceChildren(strong, document.createTextNode(String(text)));
+      };
+
+      const mergeData = (base, saved) => {
+        if (Array.isArray(base)) {
+          if (!Array.isArray(saved)) return clone(base);
+          return base.map((item, index) => mergeData(item, saved[index]));
+        }
+        if (base && typeof base === "object") {
+          const result = {};
+          Object.keys(base).forEach(key => {
+            result[key] = mergeData(base[key], saved && typeof saved === "object" ? saved[key] : undefined);
+          });
+          return result;
+        }
+        return saved !== undefined && typeof saved === typeof base ? saved : base;
+      };
+
+      const portfolioError = document.getElementById("portfolio-error");
+      const showPortfolioError = message => {
+        portfolioError.textContent = message;
+        portfolioError.hidden = false;
+      };
+
+      const storageAvailable = () => {
+        try {
+          localStorage.setItem(STORAGE_PROBE_KEY, "1");
+          localStorage.removeItem(STORAGE_PROBE_KEY);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const loadContent = () => {
+        try {
+          const raw = localStorage.getItem(CONTENT_KEY);
+          if (!raw) return clone(DEFAULT_DATA);
+          return mergeData(DEFAULT_DATA, JSON.parse(raw));
+        } catch {
+          showPortfolioError("저장된 포트폴리오 수정값을 불러오지 못했습니다. 기본값을 표시합니다.");
+          return clone(DEFAULT_DATA);
+        }
+      };
+
+      let savedData = loadContent();
+      let editorDraft = clone(savedData);
+      let currentEmail = savedData.contact.email;
+      let projectDetails = {};
+      let isUnlocked = false;
+
+      const renderData = () => {
+        const data = savedData;
+        setText(".hero h1", data.heroTitle);
+        setText(".hero__subtitle", data.heroSubtitle);
+        document.title = data.heroTitle;
+        const vision = document.querySelectorAll(".about__card:first-child > p");
+        vision.forEach((element, index) => {
+          element.textContent = data.about.vision[index];
+        });
+        const career = document.querySelectorAll(".about__card:last-child .about__summary");
+        career.forEach((element, index) => {
+          const labels = ["희망 계열:", "핵심 관심사:", "대표 기술:"];
+          setParagraph(`.about__card:last-child .about__summary:nth-of-type(${index + 1})`, labels[index], data.about.career[index]);
+        });
+        const keywordElements = document.querySelectorAll(".about__badge");
+        keywordElements.forEach((element, index) => {
+          element.textContent = data.about.keywords[index];
+        });
+        const statCards = document.querySelectorAll(".stats__card");
+        statCards.forEach((card, index) => {
+          card.querySelector(".stats__number").textContent = data.stats[index].number;
+          card.querySelector(".stats__label").textContent = data.stats[index].label;
+        });
+        const subjectCards = document.querySelectorAll(".subjects__card");
+        subjectCards.forEach((card, index) => {
+          card.querySelector("h3").textContent = data.subjects[index].title;
+          card.querySelector("p").textContent = data.subjects[index].text;
+        });
+        const projectCards = document.querySelectorAll(".projects__card");
+        projectDetails = {};
+        projectCards.forEach((card, index) => {
+          const project = data.projects[index];
+          card.dataset.category = project.category.includes("웹") || project.category.includes("코딩")
+            ? "web-coding"
+            : project.category.includes("교과")
+              ? "subject"
+              : "club";
+          card.dataset.icon = project.icon;
+          card.querySelector(".project-card__category").textContent = project.category;
+          card.querySelector("h3").textContent = project.title;
+          card.querySelector(".project-card__summary").textContent = project.summary;
+          const tools = card.querySelector(".project-card__tools");
+          tools.replaceChildren(...project.tools.map(tool => {
+            const item = document.createElement("li");
+            item.className = "project-card__tool";
+            item.textContent = tool;
+            return item;
+          }));
+          const detailId = card.querySelector(".project-card__detail-button").dataset.detailId;
+          projectDetails[detailId] = project.detail;
+          card.querySelector(".project-card__detail").textContent = project.detail.motive;
+        });
+        setText(".roadmap__intro", data.roadmap.intro);
+        document.querySelectorAll(".roadmap__step").forEach((step, index) => {
+          step.querySelector(".roadmap__year").textContent = data.roadmap.steps[index].year;
+          step.querySelector("h3").textContent = data.roadmap.steps[index].title;
+          step.querySelector("p").textContent = data.roadmap.steps[index].text;
+        });
+        setText(".reading__intro", data.reading.intro);
+        document.querySelectorAll(".reading__card").forEach((card, index) => {
+          card.querySelector("h3").textContent = data.reading.books[index].title;
+          card.querySelector(".reading__author").textContent = data.reading.books[index].author;
+          card.querySelector(".reading__quote").textContent = data.reading.books[index].quote;
+          card.querySelector(".reading__connection").textContent = data.reading.books[index].connection;
+        });
+        const activityRows = document.querySelectorAll(".activities__table tbody tr");
+        activityRows.forEach((row, index) => {
+          const values = data.activities[index];
+          [...row.cells].forEach((cell, cellIndex) => {
+            cell.textContent = [values.period, values.name, values.type, values.result][cellIndex];
+          });
+        });
+        setText(".activity-summary h3", data.activitySummary.title);
+        setText(".activity-summary__intro", data.activitySummary.intro);
+        const summaryValues = [data.activitySummary.motive, data.activitySummary.process, data.activitySummary.result, data.activitySummary.learned];
+        document.querySelectorAll(".activity-summary__list li > span:last-child").forEach((element, index) => {
+          element.textContent = summaryValues[index];
+        });
+        setText(".footer__title", `중앙고등학교 | ${data.contact.name} 진학 포트폴리오`);
+        setText(".footer__email-address", data.contact.email);
+        currentEmail = data.contact.email;
+      };
+
+      const menuToggle = document.getElementById("menu-toggle");
+      const menu = document.getElementById("navbar-menu");
+      menuToggle.onclick = () => {
+        const isOpen = menu.classList.toggle("is-open");
+        menuToggle.setAttribute("aria-expanded", isOpen);
+        menuToggle.setAttribute("aria-label", isOpen ? "메뉴 닫기" : "메뉴 열기");
+      };
+      menu.querySelectorAll("a").forEach(link => {
+        link.onclick = () => {
+          menu.classList.remove("is-open");
+          menuToggle.setAttribute("aria-expanded", "false");
+          menuToggle.setAttribute("aria-label", "메뉴 열기");
+        };
+      });
+
+      const navLinks = menu.querySelectorAll('a[href^="#"]');
+      const sections = document.querySelectorAll("section[id]");
+      const updateActiveLink = () => {
+        const current = [...sections].filter(section => section.getBoundingClientRect().top <= 100).pop();
+        navLinks.forEach(link => {
+          link.classList.toggle("is-active", current && link.hash === `#${current.id}`);
+        });
+      };
+      window.addEventListener("scroll", updateActiveLink);
+      updateActiveLink();
+
+      const toggle = document.getElementById("theme-toggle");
+      const applyDark = isDark => {
+        document.body.classList.toggle("dark", isDark);
+        toggle.textContent = isDark ? "☀️ 라이트모드" : "🌙 다크모드";
+        toggle.setAttribute("aria-pressed", isDark);
+        return isDark;
+      };
+      try {
+        applyDark(localStorage.getItem("pf_dark") === "true");
+      } catch {
+        applyDark(false);
+        showPortfolioError("브라우저 저장소를 사용할 수 없어 테마와 수정값을 보존할 수 없습니다.");
+      }
+      toggle.onclick = () => {
+        try {
+          localStorage.setItem("pf_dark", applyDark(!document.body.classList.contains("dark")));
+        } catch {
+          showPortfolioError("테마 설정을 저장할 수 없습니다.");
+        }
+      };
+
+      const filters = document.querySelectorAll(".project-filter");
+      const cards = document.querySelectorAll(".projects__card");
+      filters.forEach(button => {
+        button.onclick = () => {
+          const category = button.dataset.filter;
+          filters.forEach(item => {
+            item.classList.toggle("is-active", item === button);
+            item.setAttribute("aria-pressed", item === button);
+          });
+          cards.forEach(card => {
+            card.hidden = category !== "all" && card.dataset.category !== category;
+          });
+        };
+      });
+
+      const activitySearch = document.getElementById("activity-search");
+      const activityRows = document.querySelectorAll(".activities__table tbody tr");
+      activitySearch.addEventListener("input", () => {
+        const query = activitySearch.value.trim().toLowerCase();
+        activityRows.forEach(row => {
+          row.hidden = !row.textContent.toLowerCase().includes(query);
+        });
+      });
+
+      const modal = document.getElementById("project-modal");
+      const modalTitle = document.getElementById("project-modal-title");
+      const modalMotive = document.getElementById("project-modal-motive");
+      const modalProcess = document.getElementById("project-modal-process");
+      const modalReflection = document.getElementById("project-modal-reflection");
+      const modalClose = modal.querySelector(".project-modal__close");
+      let modalButton = null;
+      const closeModal = () => {
+        modal.hidden = true;
+        document.body.classList.remove("modal-open");
+        if (modalButton) {
+          modalButton.setAttribute("aria-expanded", "false");
+          modalButton.textContent = "자세히 보기";
+          modalButton.focus();
+        }
+      };
+      document.querySelectorAll(".project-card__detail-button").forEach(button => {
+        button.onclick = () => {
+          const detail = projectDetails[button.dataset.detailId];
+          if (!detail) return;
+          modalButton = button;
+          modalTitle.textContent = button.closest(".projects__card").querySelector("h3").textContent;
+          modalMotive.textContent = detail.motive;
+          modalProcess.textContent = detail.process;
+          modalReflection.textContent = detail.reflection;
+          button.setAttribute("aria-expanded", "true");
+          modal.hidden = false;
+          document.body.classList.add("modal-open");
+          modalClose.focus();
+        };
+      });
+      modal.querySelectorAll("[data-modal-close]").forEach(element => {
+        element.onclick = closeModal;
+      });
+
+      const backToTop = document.getElementById("back-to-top");
+      const updateBackToTop = () => {
+        const isVisible = window.scrollY >= 300;
+        backToTop.classList.toggle("is-visible", isVisible);
+        backToTop.setAttribute("aria-hidden", !isVisible);
+      };
+      window.addEventListener("scroll", updateBackToTop);
+      backToTop.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+      updateBackToTop();
+
+      const emailCopyButton = document.getElementById("email-copy-button");
+      const emailCopyStatus = document.getElementById("email-copy-status");
+      let emailCopyStatusTimer;
+      const showEmailCopyStatus = message => {
+        window.clearTimeout(emailCopyStatusTimer);
+        emailCopyStatus.textContent = message;
+        emailCopyStatus.classList.add("is-visible");
+        emailCopyStatusTimer = window.setTimeout(() => {
+          emailCopyStatus.classList.remove("is-visible");
+          emailCopyStatus.textContent = "";
+        }, 2000);
+      };
+      const copyEmailFallback = () => {
+        const textarea = document.createElement("textarea");
+        textarea.value = currentEmail;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        return copied;
+      };
+      emailCopyButton.onclick = async () => {
+        let copied = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(currentEmail);
+            copied = true;
+          } else {
+            copied = copyEmailFallback();
+          }
+        } catch {
+          copied = copyEmailFallback();
+        }
+        showEmailCopyStatus(copied ? "복사되었습니다!" : "복사에 실패했습니다.");
+        if (copied) {
+          emailCopyButton.textContent = "복사됨";
+          window.setTimeout(() => {
+            emailCopyButton.textContent = "이메일 복사";
+          }, 1800);
+        }
+      };
+
+      const authModal = document.getElementById("admin-auth");
+      const authForm = document.getElementById("admin-auth-form");
+      const authTitle = document.getElementById("admin-auth-title");
+      const authDescription = document.getElementById("admin-auth-description");
+      const authPassword = document.getElementById("admin-password");
+      const authConfirmField = document.getElementById("admin-confirm-field");
+      const authConfirm = document.getElementById("admin-password-confirm");
+      const authStatus = document.getElementById("admin-auth-status");
+      const authSubmit = document.getElementById("admin-auth-submit");
+      const authClose = document.getElementById("admin-auth-close");
+      const adminLaunch = document.getElementById("admin-launch");
+      const editor = document.getElementById("admin-editor");
+      const editorForm = document.getElementById("admin-editor-form");
+      const editorStatus = document.getElementById("admin-editor-status");
+      let authMode = "login";
+
+      const cryptoAvailable = () => Boolean(window.crypto && window.crypto.subtle && window.TextEncoder);
+      const bytesToBase64 = bytes => {
+        let binary = "";
+        bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+        return btoa(binary);
+      };
+      const base64ToBytes = value => {
+        const binary = atob(value);
+        return Uint8Array.from(binary, character => character.charCodeAt(0));
+      };
+      const derivePasswordHash = async (password, saltBytes, iterations = PBKDF2_ITERATIONS) => {
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(password),
+          "PBKDF2",
+          false,
+          ["deriveBits"]
+        );
+        const bits = await crypto.subtle.deriveBits(
+          { name: "PBKDF2", salt: saltBytes, iterations, hash: "SHA-256" },
+          keyMaterial,
+          256
+        );
+        return bytesToBase64(new Uint8Array(bits));
+      };
+
+      const parseCredential = raw => {
+        if (!raw) return null;
+        const credential = JSON.parse(raw);
+        if (
+          credential.version !== 1 ||
+          typeof credential.salt !== "string" ||
+          typeof credential.hash !== "string" ||
+          !Number.isInteger(credential.iterations) ||
+          credential.iterations < 100000
+        ) {
+          throw new Error("invalid credential");
+        }
+        const salt = base64ToBytes(credential.salt);
+        const hash = base64ToBytes(credential.hash);
+        if (salt.length !== 16 || hash.length !== 32) throw new Error("invalid credential");
+        return credential;
+      };
+
+      const loadCredential = () => {
+        try {
+          return parseCredential(localStorage.getItem(CREDENTIAL_KEY));
+        } catch {
+          return "invalid";
+        }
+      };
+
+      const closeAuth = () => {
+        authModal.hidden = true;
+        authPassword.value = "";
+        authConfirm.value = "";
+        document.body.classList.remove("modal-open");
+      };
+
+      const openAuth = () => {
+        authStatus.textContent = "";
+        if (!storageAvailable()) {
+          authStatus.textContent = "이 브라우저에서 localStorage를 사용할 수 없습니다.";
+          authSubmit.disabled = true;
+        } else if (!cryptoAvailable()) {
+          authStatus.textContent = "이 브라우저에서 Web Crypto API를 사용할 수 없습니다.";
+          authSubmit.disabled = true;
+        } else {
+          authSubmit.disabled = false;
+        }
+        const credential = loadCredential();
+        if (credential === "invalid") {
+          authMode = "invalid";
+          authTitle.textContent = "관리자 인증 오류";
+          authDescription.textContent = "저장된 인증정보가 올바르지 않습니다. 이 브라우저의 저장값을 직접 제거한 뒤 다시 설정해야 합니다.";
+          authConfirmField.hidden = true;
+          authSubmit.disabled = true;
+        } else if (!credential) {
+          authMode = "setup";
+          authTitle.textContent = "관리자 비밀번호 설정";
+          authDescription.textContent = "처음 사용합니다. 8자 이상의 비밀번호를 직접 설정하고 확인해 주세요.";
+          authConfirmField.hidden = false;
+          authConfirm.required = true;
+          authPassword.autocomplete = "new-password";
+        } else {
+          authMode = "login";
+          authTitle.textContent = "관리자 모드 로그인";
+          authDescription.textContent = "설정한 비밀번호를 입력해야 편집 모드가 열립니다.";
+          authConfirmField.hidden = true;
+          authConfirm.required = false;
+          authPassword.autocomplete = "current-password";
+        }
+        authModal.hidden = false;
+        document.body.classList.add("modal-open");
+        authPassword.focus();
+      };
+
+      const closeEditor = () => {
+        editor.hidden = true;
+        document.body.classList.remove("modal-open");
+      };
+
+      const openEditor = () => {
+        editorDraft = clone(savedData);
+        buildEditorForm();
+        editor.hidden = false;
+        document.body.classList.add("modal-open");
+        editorStatus.textContent = "";
+      };
+
+      const unlockEditor = () => {
+        isUnlocked = true;
+        closeAuth();
+        openEditor();
+      };
+
+      authForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        authStatus.textContent = "";
+        if (!storageAvailable() || !cryptoAvailable()) {
+          authStatus.textContent = "저장소 또는 암호 API를 사용할 수 없습니다.";
+          return;
+        }
+        const password = authPassword.value;
+        if (authMode === "setup") {
+          if (password.length < 8) {
+            authStatus.textContent = "비밀번호는 8자 이상이어야 합니다.";
+            return;
+          }
+          if (password !== authConfirm.value) {
+            authStatus.textContent = "비밀번호와 확인 값이 일치하지 않습니다.";
+            return;
+          }
+          authSubmit.disabled = true;
+          try {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const hash = await derivePasswordHash(password, salt);
+            const credential = {
+              version: 1,
+              salt: bytesToBase64(salt),
+              hash,
+              iterations: PBKDF2_ITERATIONS
+            };
+            localStorage.setItem(CREDENTIAL_KEY, JSON.stringify(credential));
+            unlockEditor();
+          } catch {
+            authStatus.textContent = "비밀번호를 안전하게 저장하지 못했습니다.";
+          } finally {
+            authSubmit.disabled = false;
+          }
+        } else if (authMode === "login") {
+          const credential = loadCredential();
+          if (!credential || credential === "invalid") {
+            authStatus.textContent = "저장된 인증정보를 읽을 수 없습니다.";
+            return;
+          }
+          authSubmit.disabled = true;
+          try {
+            const hash = await derivePasswordHash(password, base64ToBytes(credential.salt), credential.iterations);
+            if (hash !== credential.hash) {
+              authStatus.textContent = "비밀번호가 일치하지 않습니다.";
+              return;
+            }
+            unlockEditor();
+          } catch {
+            authStatus.textContent = "비밀번호를 확인하지 못했습니다.";
+          } finally {
+            authSubmit.disabled = false;
+          }
+        }
+      });
+
+      adminLaunch.onclick = () => {
+        if (isUnlocked) openEditor();
+        else openAuth();
+      };
+      authClose.onclick = closeAuth;
+
+      const SECTION_NAMES = {
+        heroTitle: "메인",
+        heroSubtitle: "메인",
+        about: "소개·진로",
+        stats: "지표",
+        subjects: "교과",
+        projects: "프로젝트",
+        roadmap: "로드맵",
+        reading: "독서",
+        activities: "활동 표",
+        activitySummary: "활동 요약",
+        contact: "연락처"
+      };
+      const FIELD_NAMES = {
+        heroTitle: "메인 제목",
+        heroSubtitle: "메인 부제",
+        vision: "소개 문단",
+        career: "진로 요약",
+        keywords: "키워드",
+        number: "숫자",
+        label: "설명",
+        title: "제목",
+        text: "내용",
+        category: "분류",
+        summary: "요약",
+        tools: "사용 도구 (쉼표로 구분)",
+        icon: "아이콘",
+        motive: "탐구 동기",
+        process: "해결 과정",
+        reflection: "느낀 점",
+        intro: "소개",
+        year: "학년",
+        author: "저자",
+        quote: "인용구",
+        connection: "진로 연결",
+        period: "시기",
+        name: "활동명",
+        type: "구분",
+        result: "역할 및 성과",
+        learned: "배운 점",
+        email: "이메일"
+      };
+
+      const friendlyLabel = path => {
+        if (path === "contact.name") return "연락처 · 이름";
+        const parts = path.split(".");
+        const root = parts[0];
+        const number = parts.find(part => /^\d+$/.test(part));
+        const key = parts[parts.length - 1];
+        const itemLabel = number !== undefined ? `${SECTION_NAMES[root]} ${Number(number) + 1}` : SECTION_NAMES[root];
+        return `${itemLabel} · ${FIELD_NAMES[key] || key}`;
+      };
+
+      const getPath = (object, path) => path.split(".").reduce((value, key) => value[key], object);
+      const setPath = (object, path, value) => {
+        const keys = path.split(".");
+        const last = keys.pop();
+        const target = keys.reduce((current, key) => current[key], object);
+        target[last] = value;
+      };
+
+      const collectFields = (value, path = "", fields = []) => {
+        if (Array.isArray(value)) {
+          if (value.every(item => typeof item !== "object")) {
+            fields.push({ path, value: value.join(", "), list: true });
+          } else {
+            value.forEach((item, index) => collectFields(item, `${path}.${index}`, fields));
+          }
+        } else if (value && typeof value === "object") {
+          Object.keys(value).forEach(key => collectFields(value[key], path ? `${path}.${key}` : key, fields));
+        } else {
+          fields.push({ path, value: String(value), list: false });
+        }
+        return fields;
+      };
+
+      const buildEditorForm = () => {
+        editorForm.replaceChildren();
+        const fields = collectFields(editorDraft);
+        const groups = {};
+        fields.forEach(field => {
+          const root = field.path.split(".")[0];
+          if (!groups[root]) groups[root] = [];
+          groups[root].push(field);
+        });
+        Object.keys(groups).forEach(root => {
+          const fieldset = document.createElement("fieldset");
+          const legend = document.createElement("legend");
+          legend.textContent = SECTION_NAMES[root] || root;
+          fieldset.append(legend);
+          groups[root].forEach(field => {
+            const wrapper = document.createElement("div");
+            wrapper.className = "admin-field";
+            const label = document.createElement("label");
+            const id = `editor-${field.path.replace(/\./g, "-")}`;
+            label.htmlFor = id;
+            label.textContent = friendlyLabel(field.path);
+            const control = document.createElement(field.value.length > 80 ? "textarea" : "input");
+            control.id = id;
+            control.dataset.path = field.path;
+            control.dataset.list = field.list ? "true" : "false";
+            control.value = field.value;
+            if (control.tagName === "INPUT") control.type = "text";
+            wrapper.append(label, control);
+            fieldset.append(wrapper);
+          });
+          editorForm.append(fieldset);
+        });
+      };
+
+      const collectEditorDraft = () => {
+        editorForm.querySelectorAll("[data-path]").forEach(control => {
+          let value = control.value;
+          if (control.dataset.list === "true") {
+            value = value.split(",").map(item => item.trim()).filter(Boolean);
+          }
+          setPath(editorDraft, control.dataset.path, value);
+        });
+      };
+
+      document.getElementById("admin-save").onclick = () => {
+        collectEditorDraft();
+        try {
+          localStorage.setItem(CONTENT_KEY, JSON.stringify(editorDraft));
+          savedData = clone(editorDraft);
+          renderData();
+          editorStatus.textContent = "저장되었습니다.";
+        } catch {
+          editorStatus.textContent = "이 브라우저에 저장하지 못했습니다.";
+        }
+      };
+
+      document.getElementById("admin-cancel").onclick = () => {
+        editorDraft = clone(savedData);
+        closeEditor();
+      };
+
+      document.getElementById("admin-logout").onclick = () => {
+        isUnlocked = false;
+        editorDraft = clone(savedData);
+        closeEditor();
+        authPassword.value = "";
+        authConfirm.value = "";
+      };
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          if (!modal.hidden) closeModal();
+          else if (!authModal.hidden) closeAuth();
+          else if (!editor.hidden) {
+            editorDraft = clone(savedData);
+            closeEditor();
+          }
+        }
+      });
+
+      renderData();
+    })();
   </script>
 </body>
 </html>
