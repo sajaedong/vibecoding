@@ -19,4 +19,13 @@ button{margin-top:8px}
 <button onclick="document.getElementById('message').style.display='block'">오늘의 각오</button>
 <p id="message">오늘도 1% 성장!</p>
 </body>
+<p id="count">누른 횟수: 0회</p>
+<script>
+let count = 0;
+
+document.querySelector('button').addEventListener('click', () => {
+  count++;
+  document.getElementById('count').textContent = `누른 횟수: ${count}회`;
+});
+</script>
 </html>
