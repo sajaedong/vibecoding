@@ -1,235 +1,211 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8">
+"""오늘의 행운: Streamlit 룰렛 / 사다리타기 랜덤 추첨 앱.
+
+실행 방법:
+    python -m pip install streamlit
+    python -m streamlit run app.py
+"""
+
+import json
+import secrets
+
+import streamlit as st
+import streamlit.components.v1 as components
+
+
+def make_ladder(count, rows=8):
+    """각 행에서 가로줄이 겹치지 않는 무작위 사다리를 만든다."""
+    bridges = []
+    for _ in range(rows):
+        row = []
+        column = 0
+        while column < count - 1:
+            if secrets.randbelow(3) == 0:
+                row.append(column)
+                column += 2
+            else:
+                column += 1
+        bridges.append(row)
+    return bridges
+
+
+def ladder_path(start, bridges):
+    """선택된 참가자의 시작 열부터 사다리 끝까지의 열을 계산한다."""
+    column = start
+    path = [column]
+    for bridge_list in bridges:
+        row = set(bridge_list)
+        if column in row:
+            column += 1
+        elif column - 1 in row:
+            column -= 1
+        path.append(column)
+    return path
+
+
+def render_stage(count, method, winner, bridges, prize):
+    """룰렛 또는 번호를 눌러 내려가는 사다리 화면을 생성한다."""
+    payload = {
+        "count": count,
+        "method": method,
+        "winner": winner,
+        "bridges": bridges,
+        "prize": prize,
+    }
+    # 데이터에는 숫자와 내부에서 정한 방식만 들어간다.
+    data = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
+    html = r'''<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>오늘의 행운 | 랜덤 추첨</title>
 <style>
-:root { font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; color: #20243a; background: #f4f5fb; font-synthesis: none; }
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 80% 0%, #e8e6ff 0, transparent 32%), #f4f5fb; }
-button, input { font: inherit; }
-button { cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 3px solid #a79fff; outline-offset: 3px; }
-button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
-.shell { max-width: 1240px; margin: auto; padding: 34px 36px 46px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 42px; }
-.brand { display: flex; gap: 10px; align-items: center; font-size: 16px; font-weight: 850; letter-spacing: -.04em; }
-.brand-mark { display: grid; place-items: center; width: 35px; height: 35px; background: #6d5dfc; color: #fff; border-radius: 11px; font-size: 19px; }
-.top-label { color: #898ca0; font-size: 12px; font-weight: 700; letter-spacing: .11em; }
-.heading { margin-bottom: 27px; }
-.eyebrow { color: #7463ec; font-size: 12px; font-weight: 850; letter-spacing: .15em; margin: 0 0 10px; }
-h1 { margin: 0; font-size: clamp(29px, 3.3vw, 42px); letter-spacing: -.055em; line-height: 1.25; }
-.subtitle { color: #8a8da0; font-size: 15px; margin: 11px 0 0; }
-.layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: stretch; }
-.card { border: 1px solid #eaebf4; border-radius: 23px; background: #fff; box-shadow: 0 12px 38px rgba(47, 45, 93, .045); }
-.controls { padding: 28px; display: flex; flex-direction: column; }
-.section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
-.section-icon { width: 33px; height: 33px; display: grid; place-items: center; color: #6d5dfc; background: #f0eeff; border-radius: 10px; font-size: 16px; }
-h2 { margin: 0; font-size: 17px; letter-spacing: -.04em; }
-.field-label { display: block; font-weight: 750; font-size: 13px; margin-bottom: 10px; }
-.count-row { display: flex; gap: 8px; }
-.input-wrap { position: relative; flex: 1; min-width: 0; }
-.input-wrap input { width: 100%; height: 50px; border: 1px solid #e4e5ef; border-radius: 11px; padding: 0 44px 0 15px; font-weight: 750; font-size: 15px; color: #2d3045; background: #fbfbfe; }
-.input-wrap span { position: absolute; right: 15px; top: 16px; color: #a0a2b2; font-size: 13px; pointer-events: none; }
-.apply { padding: 0 15px; border: 1px solid #e5e4f3; border-radius: 11px; color: #595277; background: #fff; font-weight: 750; font-size: 13px; white-space: nowrap; }
-.apply:hover { background: #f8f7ff; }
-.hint { color: #a0a2b2; font-size: 12px; margin: 9px 0 0; line-height: 1.6; }
-.error { color: #d74961; min-height: 18px; font-size: 12px; margin: 5px 0 0; }
-.divider { height: 1px; background: #f0f0f6; margin: 18px 0 23px; }
-.mode-list { display: grid; gap: 9px; }
-.mode { border: 1px solid #eeedf4; background: #fff; border-radius: 13px; padding: 13px; text-align: left; display: flex; align-items: center; gap: 11px; color: #303247; }
-.mode:hover { border-color: #beb6ff; }
-.mode[aria-pressed="true"] { border-color: #8c7eff; background: #f7f5ff; box-shadow: inset 0 0 0 1px #8c7eff; }
-.mode-icon { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 20px; background: #f1efff; color: #7061e7; flex: none; }
-.mode:nth-child(2) .mode-icon { background: #fff1e8; color: #ec9867; }
-.mode-copy { flex: 1; display: grid; gap: 4px; }
-.mode-title { font-weight: 800; font-size: 14px; }
-.mode-desc { font-size: 11px; color: #999bac; }
-.radio-dot { width: 16px; height: 16px; border: 1.5px solid #dadbe5; border-radius: 50%; }
-.mode[aria-pressed="true"] .radio-dot { border: 5px solid #7869f4; }
-.controls-bottom { margin-top: auto; padding-top: 25px; }
-.draw { border: 0; width: 100%; height: 53px; border-radius: 13px; background: #6d5dfc; color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 8px 18px #6d5dfc38; }
-.draw:hover:not(:disabled) { background: #5d4ee8; transform: translateY(-1px); }
-.draw-note { text-align: center; margin: 12px 0 0; color: #a1a2b0; font-size: 11px; }
-.stage { min-height: 590px; padding: 27px 30px 24px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
-.stage-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.stage-title { font-size: 16px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.04em; }
-.stage-sub { font-size: 12px; color: #a0a2b1; margin: 0; }
-.count-badge { background: #f5f3ff; color: #796bf0; font-size: 12px; font-weight: 750; border-radius: 99px; padding: 8px 12px; white-space: nowrap; }
-.visual-area { flex: 1; min-height: 400px; display: flex; justify-content: center; align-items: center; position: relative; }
-.wheel-container { width: min(370px, 76vw); height: min(370px, 76vw); position: relative; border: 9px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #edeaf9, 0 15px 35px rgba(87,70,162,.15); }
-#wheel { display: block; width: 100%; height: 100%; border-radius: 50%; }
-.pointer { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); z-index: 2; width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 25px solid #3e365e; filter: drop-shadow(0 3px 2px #302a4540); }
-.hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: #fff; border: 6px solid #f5f2ff; border-radius: 50%; box-shadow: 0 2px 10px #4d3a8b30; display: grid; place-items: center; color: #7869f2; font-size: 17px; font-weight: 900; }
-.ladder-scroll { display: none; width: 100%; max-height: 410px; overflow: auto; border-radius: 15px; background: #faf9ff; }
-.ladder-scroll svg { display: block; margin: auto; min-width: 100%; }
-.result { min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px; border-radius: 14px; background: #f8f7ff; color: #817da2; font-size: 13px; text-align: center; }
-.result strong { color: #604fe7; font-size: 16px; }
-.result.has-winner { background: #f0edff; color: #655c87; }
-.footer { margin: 23px 0 0; display: flex; justify-content: space-between; color: #b2b3c0; font-size: 11px; }
-@media (max-width: 800px) { .shell { padding: 24px 18px 30px; } .topbar { margin-bottom: 32px; } .layout { grid-template-columns: 1fr; } .controls { padding: 23px; } .mode-list { grid-template-columns: 1fr 1fr; } .mode { padding: 11px; } .mode-desc { line-height: 1.4; } .controls-bottom { padding-top: 20px; } .stage { min-height: 500px; padding: 22px 18px; } .visual-area { min-height: 330px; } .footer { gap: 10px; } }
-@media (max-width: 390px) { .mode-icon { display: none; } .mode { gap: 4px; } .top-label { display: none; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
-</style>
-</head>
-<body>
-<main class="shell">
-  <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> 오늘의 행운</div><span class="top-label">MAKE IT RANDOM</span></header>
-  <div class="heading"><p class="eyebrow">A LITTLE BIT OF LUCK</p><h1>오늘의 주인공은 누구?</h1><p class="subtitle">고민은 잠시 내려놓고, 행운에 맡겨보세요.</p></div>
-  <div class="layout">
-    <section class="card controls" aria-labelledby="settings-title">
-      <div class="section-head"><span class="section-icon" aria-hidden="true">✦</span><h2 id="settings-title">추첨 설정</h2></div>
-      <label class="field-label" for="count">참가 인원</label>
-      <div class="count-row"><div class="input-wrap"><input id="count" type="number" min="2" max="20" step="1" value="6" inputmode="numeric" aria-describedby="count-hint count-error"><span>명</span></div><button type="button" class="apply" id="apply">적용하기</button></div>
-      <p class="hint" id="count-hint">2명부터 20명까지 참여할 수 있어요.</p><p class="error" id="count-error" role="alert"></p>
-      <div class="divider"></div>
-      <span class="field-label">추첨 방식</span>
-      <div class="mode-list" aria-label="추첨 방식 선택">
-        <button type="button" class="mode" data-mode="wheel" aria-pressed="true"><span class="mode-icon" aria-hidden="true">◉</span><span class="mode-copy"><span class="mode-title">룰렛 돌리기</span><span class="mode-desc">빙글빙글 행운의 룰렛</span></span><span class="radio-dot" aria-hidden="true"></span></button>
-        <button type="button" class="mode" data-mode="ladder" aria-pressed="false"><span class="mode-icon" aria-hidden="true">▥</span><span class="mode-copy"><span class="mode-title">사다리타기</span><span class="mode-desc">어디로 이어질까요?</span></span><span class="radio-dot" aria-hidden="true"></span></button>
-      </div>
-      <div class="controls-bottom"><button class="draw" id="draw" type="button">룰렛 돌리기 <span aria-hidden="true">↗</span></button><p class="draw-note">한 번에 한 명의 행운을 뽑아요</p></div>
-    </section>
-    <section class="card stage" aria-labelledby="stage-title">
-      <div class="stage-header"><div><h2 class="stage-title" id="stage-title">행운의 룰렛</h2><p class="stage-sub" id="stage-sub">버튼을 눌러 룰렛을 돌려보세요</p></div><span class="count-badge" id="badge">참가자 6명</span></div>
-      <div class="visual-area"><div class="wheel-container" id="wheel-container"><span class="pointer" aria-hidden="true"></span><canvas id="wheel" width="900" height="900" aria-label="참가자 룰렛"></canvas><span class="hub" aria-hidden="true">✦</span></div><div class="ladder-scroll" id="ladder-scroll"><svg id="ladder" role="img" aria-label="참가자 사다리"></svg></div></div>
-      <div class="result" id="result" role="status" aria-live="polite">✧ <span>두근두근, 행운의 주인공을 기다리는 중</span></div>
-    </section>
-  </div>
-  <footer class="footer"><span>LUCKY DRAW · EVERYONE HAS A CHANCE</span><span>모두에게 공평한 한 번의 기회</span></footer>
-</main>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Pretendard, 'Malgun Gothic', system-ui, sans-serif; color: #26243a; }
+  .stage { background: #fff; border: 1px solid #eae9f3; border-radius: 20px; padding: 22px; min-height: 520px; }
+  .header { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  h2 { margin: 0; font-size: 17px; letter-spacing: -.04em; }
+  .sub { color: #9694a9; font-size: 12px; margin: 7px 0 0; }
+  .badge { border-radius: 99px; padding: 8px 12px; color: #7667ed; background: #f4f2ff; font-weight: 700; font-size: 12px; white-space: nowrap; }
+  .area { height: 370px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+  .wheel-wrap { width: min(330px, 82vw); height: min(330px, 82vw); border: 8px solid #fff; position: relative; border-radius: 50%; box-shadow: 0 0 0 1px #eeebfa, 0 12px 35px #5645a92b; }
+  canvas { display: block; border-radius: 50%; width: 100%; height: 100%; }
+  .pointer { position: absolute; left: 50%; top: -17px; z-index: 2; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 23px solid #3e365e; }
+  .hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: white; border: 5px solid #f5f2ff; color: #7667ed; font-weight: 800; }
+  .ladder-scroll { max-width: 100%; overflow: auto; background: #faf9ff; border-radius: 14px; }
+  svg { display: block; margin: auto; min-width: 100%; }
+  .number-button { cursor: pointer; outline: none; }
+  .number-button rect { fill: #f0edff; stroke: #ded9ff; }
+  .number-button:hover rect, .number-button:focus rect { fill: #ddd7ff; stroke: #7767ef; stroke-width: 2; }
+  .result { min-height: 56px; border-radius: 12px; background: #f7f6ff; color: #85819b; font-size: 13px; display: flex; justify-content: center; align-items: center; text-align: center; padding: 12px; }
+  .result strong { color: #6554e9; font-size: 16px; }
+  @media (max-width: 400px) { .stage { padding: 14px; } .area { height: 350px; } }
+</style></head><body>
+<div class="stage"><div class="header"><div><h2 id="title"></h2><p class="sub" id="sub"></p></div><div class="badge" id="badge"></div></div>
+<div class="area" id="area"></div><div class="result" id="result" role="status" aria-live="polite">✧ &nbsp;행운의 주인공을 기다리는 중</div></div>
 <script>
-(() => {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const countInput = $('count'), apply = $('apply'), draw = $('draw'), result = $('result');
-  const wheel = $('wheel'), wheelBox = $('wheel-container'), ladderBox = $('ladder-scroll'), svg = $('ladder');
-  const modes = [...document.querySelectorAll('.mode')];
-  let count = 6, mode = 'wheel', rotation = 0, busy = false;
-  const palette = ['#7869ef', '#f49a89', '#f4c76b', '#7ccab8', '#83b9eb', '#b795e8', '#ec9fc3', '#9bcfa5', '#f0b775', '#8b9de6'];
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function randomInt(max) {
-    // Rejection sampling avoids modulo bias and gives each participant equal odds.
-    const limit = Math.floor(0x100000000 / max) * max;
-    const values = new Uint32Array(1);
-    do { crypto.getRandomValues(values); } while (values[0] >= limit);
-    return values[0] % max;
+const data = __DATA__;
+const $ = id => document.getElementById(id);
+const colors = ['#7869ef','#f49a89','#f4c76b','#7ccab8','#83b9eb','#b795e8','#ec9fc3','#9bcfa5','#f0b775','#8b9de6'];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('badge').textContent = `참가자 ${data.count}명`;
+$('title').textContent = data.method === 'wheel' ? '행운의 룰렛' : '두근두근 사다리';
+$('sub').textContent = data.method === 'wheel' ? '버튼을 눌러 룰렛을 돌려보세요' : '위쪽 번호를 눌러 사다리를 내려가 보세요';
+function showWinner() { $('result').innerHTML = `✦ &nbsp;오늘의 행운은&nbsp; <strong>${data.winner + 1}번 참가자!</strong>`; }
+function wheel() {
+  $('area').innerHTML = '<div class="wheel-wrap"><span class="pointer"></span><canvas width="900" height="900" aria-label="참가자 룰렛"></canvas><span class="hub">✦</span></div>';
+  const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d'), r = 450, a = Math.PI * 2 / data.count;
+  for (let i = 0; i < data.count; i++) {
+    const start = -Math.PI / 2 - a / 2 + i * a;
+    ctx.beginPath(); ctx.moveTo(r,r); ctx.arc(r,r,r-2,start,start+a); ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length]; ctx.fill(); ctx.strokeStyle = '#ffffffc0'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); ctx.translate(r,r); ctx.rotate(-Math.PI / 2 + i * a); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.font = `bold ${data.count > 14 ? 30 : data.count > 9 ? 35 : 42}px system-ui, sans-serif`;
+    ctx.fillText(data.count > 12 ? String(i+1) : `${i+1}번`, r*.71, 0); ctx.restore();
   }
-  function resetResult() {
-    result.classList.remove('has-winner');
-    result.innerHTML = '✧ <span>두근두근, 행운의 주인공을 기다리는 중</span>';
+  if (data.winner !== null) {
+    $('result').textContent = '✧ 행운의 주인공을 찾고 있어요...';
+    const duration = reduced ? 100 : 3500, degrees = 360*5 + (360 - data.winner*360/data.count)%360;
+    requestAnimationFrame(() => requestAnimationFrame(() => {canvas.style.transition = `transform ${duration}ms cubic-bezier(.12,.75,.12,1)`; canvas.style.transform = `rotate(${degrees}deg)`;}));
+    setTimeout(showWinner, duration + 100);
   }
-  function drawWheel() {
-    const ctx = wheel.getContext('2d'), size = wheel.width, r = size / 2, angle = Math.PI * 2 / count;
-    ctx.clearRect(0, 0, size, size);
-    for (let i = 0; i < count; i++) {
-      const start = -Math.PI / 2 - angle / 2 + i * angle;
-      ctx.beginPath(); ctx.moveTo(r, r); ctx.arc(r, r, r - 2, start, start + angle); ctx.closePath();
-      ctx.fillStyle = palette[i % palette.length]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffffc0'; ctx.stroke();
-      ctx.save(); ctx.translate(r, r); ctx.rotate(-Math.PI / 2 + i * angle); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff'; ctx.font = `bold ${count > 14 ? 30 : count > 9 ? 35 : 42}px system-ui, sans-serif`;
-      ctx.fillText(count > 12 ? String(i + 1) : `${i + 1}번`, r * .71, 0); ctx.restore();
+}
+function ladder() {
+  const rows = data.bridges.length, gap = 68, left = 40, top = 42, bottom = 290, rowGap = (bottom-top)/(rows+1);
+  const x = i => left+i*gap, width = left*2+gap*(data.count-1), NS = 'http://www.w3.org/2000/svg';
+  const scroll = document.createElement('div'); scroll.className = 'ladder-scroll'; const svg = document.createElementNS(NS,'svg');
+  svg.setAttribute('width', width); svg.setAttribute('height', 345); svg.setAttribute('viewBox', `0 0 ${width} 345`); svg.setAttribute('role','group'); svg.setAttribute('aria-label','참가자 사다리'); scroll.append(svg); $('area').append(scroll);
+  function el(name, attrs, text) { const e=document.createElementNS(NS,name); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); if(text!==undefined)e.textContent=text; svg.append(e); return e; }
+  let busy = false;
+  $('result').textContent = '✧ 위쪽 참가자 번호를 눌러 주세요';
+  for (let i=0;i<data.count;i++) {
+    el('line',{x1:x(i),y1:top,x2:x(i),y2:bottom,stroke:'#d2cfee','stroke-width':3,'stroke-linecap':'round'});
+    const button = el('g',{class:'number-button',role:'button',tabindex:'0','aria-label':`${i+1}번 참가자 선택`});
+    button.append(el('rect',{x:x(i)-24,y:3,width:48,height:29,rx:9}));
+    button.append(el('text',{x:x(i),y:23,'text-anchor':'middle',fill:'#5c4cd4','font-size':13,'font-weight':700},`${i+1}번`));
+    button.addEventListener('click', () => choose(i));
+    button.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); choose(i);} });
+    el('circle',{cx:x(i),cy:bottom+20,r:13,fill:'#edeafb'});
+    el('text',{x:x(i),y:bottom+24,'text-anchor':'middle',fill:'#aaa4c8','font-size':12,'font-weight':800},'?');
+  }
+  data.bridges.forEach((row,j) => row.forEach(i => el('line',{x1:x(i),y1:top+rowGap*(j+1),x2:x(i+1),y2:top+rowGap*(j+1),stroke:'#b8b2dc','stroke-width':3,'stroke-linecap':'round'})));
+  function choose(start) {
+    if (busy) return;
+    busy = true;
+    svg.querySelector('.active-route')?.remove();
+    $('result').textContent = `✧ ${start+1}번 참가자의 사다리를 내려가는 중...`;
+    let column = start;
+    const points = [`${x(column)},${top}`];
+    for (let j=0; j<rows; j++) {
+      const y=top+rowGap*(j+1), row=data.bridges[j];
+      points.push(`${x(column)},${y}`);
+      if (row.includes(column)) column++; else if (row.includes(column-1)) column--;
+      points.push(`${x(column)},${y}`);
     }
+    const end=column; points.push(`${x(end)},${bottom}`);
+    const line=el('polyline',{class:'active-route',points:points.join(' '),fill:'none',stroke:'#7666f4','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const length=line.getTotalLength(); line.style.strokeDasharray=length; line.style.strokeDashoffset=length; void line.getBoundingClientRect();
+    const duration=reduced?100:2400; line.style.transition=`stroke-dashoffset ${duration}ms linear`; line.style.strokeDashoffset='0';
+    setTimeout(() => {
+      const won = end === data.prize;
+      el('circle',{cx:x(end),cy:bottom+20,r:14,fill:won?'#7565f2':'#afb0bf'});
+      el('text',{x:x(end),y:bottom+24,'text-anchor':'middle',fill:'#fff','font-size':11,'font-weight':800},won?'★':'×');
+      $('result').innerHTML = won ? `✦ &nbsp;<strong>${start+1}번 참가자 당첨!</strong>` : `✧ &nbsp;${start+1}번 참가자는 꽝이에요. 다른 번호를 눌러 보세요.`;
+      busy = false;
+    },duration+100);
   }
-  const ns = 'http://www.w3.org/2000/svg';
-  function node(name, attrs, text) {
-    const e = document.createElementNS(ns, name);
-    for (const [key, value] of Object.entries(attrs)) e.setAttribute(key, value);
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function buildLadder() {
-    const rows = 8, gap = 68, margin = 40, top = 58, bottom = 355;
-    const width = margin * 2 + gap * (count - 1), rowGap = (bottom - top) / (rows + 1);
-    svg.replaceChildren(); svg.setAttribute('width', width); svg.setAttribute('height', 415); svg.setAttribute('viewBox', `0 0 ${width} 415`);
-    const x = i => margin + i * gap;
-    for (let i = 0; i < count; i++) {
-      svg.append(node('line', {x1:x(i), y1:top, x2:x(i), y2:bottom, stroke:'#d2cfee', 'stroke-width':3, 'stroke-linecap':'round'}));
-      svg.append(node('text', {x:x(i), y:32, 'text-anchor':'middle', fill:'#5c5873', 'font-size':13, 'font-weight':700}, `${i + 1}번`));
-      svg.append(node('circle', {cx:x(i), cy:bottom + 20, r:13, fill:'#edeafb'}));
-      svg.append(node('text', {x:x(i), y:bottom + 24, 'text-anchor':'middle', fill:'#aaa4c8', 'font-size':12, 'font-weight':800}, '?'));
-    }
-    const bridges = [];
-    for (let row = 0; row < rows; row++) {
-      const pairs = new Set();
-      for (let i = 0; i < count - 1; i++) {
-        if (randomInt(3) === 0) { pairs.add(i); svg.append(node('line', {x1:x(i), y1:top + rowGap * (row + 1), x2:x(i + 1), y2:top + rowGap * (row + 1), stroke:'#b8b2dc', 'stroke-width':3, 'stroke-linecap':'round'})); i++; }
-      }
-      bridges.push(pairs);
-    }
-    return {bridges, rows, top, bottom, rowGap, x};
-  }
-  function setBusy(value) {
-    busy = value; countInput.disabled = value; apply.disabled = value; draw.disabled = value;
-    modes.forEach(button => button.disabled = value);
-  }
-  function showWinner(index) {
-    result.classList.add('has-winner'); result.innerHTML = `✦ <span>오늘의 행운은 <strong>${index + 1}번 참가자!</strong></span>`;
-  }
-  function sync() {
-    $('badge').textContent = `참가자 ${count}명`;
-    $('stage-title').textContent = mode === 'wheel' ? '행운의 룰렛' : '두근두근 사다리';
-    $('stage-sub').textContent = mode === 'wheel' ? '버튼을 눌러 룰렛을 돌려보세요' : '사다리를 따라 행운의 주인공을 찾아요';
-    draw.innerHTML = mode === 'wheel' ? '룰렛 돌리기 <span aria-hidden="true">↗</span>' : '사다리 타기 <span aria-hidden="true">↗</span>';
-    wheelBox.style.display = mode === 'wheel' ? 'block' : 'none'; ladderBox.style.display = mode === 'ladder' ? 'block' : 'none';
-    modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-    resetResult();
-    wheel.style.transition = 'none'; wheel.style.transform = 'rotate(0deg)'; rotation = 0; drawWheel();
-    if (mode === 'ladder') buildLadder();
-  }
-  function applyCount() {
-    const value = Number(countInput.value);
-    if (!countInput.value || !Number.isInteger(value) || value < 2 || value > 20) {
-      $('count-error').textContent = '2부터 20까지의 정수를 입력해 주세요.'; countInput.setAttribute('aria-invalid', 'true'); return false;
-    }
-    $('count-error').textContent = ''; countInput.removeAttribute('aria-invalid'); count = value; sync(); return true;
-  }
-  apply.addEventListener('click', applyCount);
-  countInput.addEventListener('keydown', event => { if (event.key === 'Enter') applyCount(); });
-  modes.forEach(button => button.addEventListener('click', () => { mode = button.dataset.mode; sync(); }));
-  draw.addEventListener('click', async () => {
-    if (busy || !applyCount()) return;
-    if (!globalThis.crypto?.getRandomValues) { result.textContent = '이 브라우저에서는 안전한 난수 생성 기능을 사용할 수 없어요.'; return; }
-    setBusy(true); result.classList.remove('has-winner'); result.innerHTML = '✧ <span>행운의 주인공을 찾고 있어요...</span>';
-    try {
-      const winner = randomInt(count);
-      if (mode === 'wheel') {
-        const target = (360 - winner * 360 / count) % 360;
-        const current = ((rotation % 360) + 360) % 360;
-        rotation += 360 * 5 + (target - current + 360) % 360;
-        const duration = reduced() ? 100 : 4000;
-        // Force the reset style to be committed before applying the spin transition.
-        void wheel.offsetWidth;
-        wheel.style.transition = `transform ${duration}ms cubic-bezier(.12,.75,.12,1)`;
-        wheel.style.transform = `rotate(${rotation}deg)`;
-        await new Promise(resolve => setTimeout(resolve, duration + 80));
-      } else {
-        const model = buildLadder(); let col = winner;
-        const points = [`${model.x(col)},${model.top}`];
-        for (let row = 0; row < model.rows; row++) {
-          const y = model.top + model.rowGap * (row + 1); points.push(`${model.x(col)},${y}`);
-          if (model.bridges[row].has(col)) col++; else if (model.bridges[row].has(col - 1)) col--;
-          points.push(`${model.x(col)},${y}`);
-        }
-        points.push(`${model.x(col)},${model.bottom}`);
-        const line = node('polyline', {points:points.join(' '), fill:'none', stroke:'#7666f4', 'stroke-width':5, 'stroke-linecap':'round', 'stroke-linejoin':'round'});
-        svg.append(line); const length = line.getTotalLength(); line.style.strokeDasharray = length; line.style.strokeDashoffset = length;
-        void line.getBoundingClientRect(); const duration = reduced() ? 100 : 2400;
-        line.style.transition = `stroke-dashoffset ${duration}ms linear`; line.style.strokeDashoffset = '0';
-        await new Promise(resolve => setTimeout(resolve, duration + 80));
-        svg.append(node('circle', {cx:model.x(col), cy:model.bottom + 20, r:14, fill:'#7565f2'}));
-        svg.append(node('text', {x:model.x(col), y:model.bottom + 24, 'text-anchor':'middle', fill:'#fff', 'font-size':11, 'font-weight':800}, '★'));
-        svg.append(node('text', {x:model.x(winner), y:48, 'text-anchor':'middle', fill:'#7666f4', 'font-size':11, 'font-weight':800}, '당첨'));
-      }
-      showWinner(winner);
-    } catch (error) {
-      console.error(error); result.textContent = '추첨 중 문제가 생겼어요. 다시 시도해 주세요.';
-    } finally { setBusy(false); }
-  });
-  sync();
-})();
-</script>
-</body>
-</html>
+}
+data.method === 'wheel' ? wheel() : ladder();
+</script></body></html>'''
+    return html.replace("__DATA__", data)
+
+
+def main():
+    st.set_page_config(page_title="오늘의 행운", page_icon="✦", layout="wide")
+    st.markdown(
+        """<style>
+        .stApp { background: #f5f5fb; }
+        .block-container { max-width: 1150px; padding-top: 3rem; }
+        h1, h2, h3 { letter-spacing: -.04em; }
+        div.stButton > button { background: #6d5dfc; border: 0; color: white; font-weight: 700; min-height: 48px; }
+        div.stButton > button:hover { background: #5e4ee5; color: white; }
+        </style>""",
+        unsafe_allow_html=True,
+    )
+    st.caption("✦  A LITTLE BIT OF LUCK")
+    st.title("오늘의 주인공은 누구?")
+    st.write("고민은 잠시 내려놓고, 행운에 맡겨보세요.")
+
+    settings, visual = st.columns([1, 2], gap="large")
+    with settings:
+        st.subheader("추첨 설정")
+        count = int(st.number_input("참가 인원", min_value=2, max_value=20, value=6, step=1, help="2명부터 20명까지 참여할 수 있어요."))
+        choice = st.radio("추첨 방식", ["룰렛 돌리기", "사다리타기"])
+        method = "wheel" if choice == "룰렛 돌리기" else "ladder"
+        button_label = "룰렛 돌리기" if method == "wheel" else "새 사다리 만들기"
+        pressed = st.button(button_label, type="primary", use_container_width=True)
+        st.caption("한 번에 한 명의 행운을 뽑아요." if method == "wheel" else "위쪽 번호를 누르면 경로와 결과가 나타나요.")
+
+    config = (count, method)
+    if st.session_state.get("draw_config") != config:
+        st.session_state.draw_config = config
+        st.session_state.winner = None
+        st.session_state.bridges = make_ladder(count)
+        st.session_state.prize = secrets.randbelow(count)
+    if pressed:
+        if method == "wheel":
+            # 운영체제의 안전한 난수로 참가자를 균등하게 뽑는다.
+            st.session_state.winner = secrets.randbelow(count)
+        else:
+            # 새 게임의 사다리와 단 하나의 당첨 칸을 미리 정한다.
+            st.session_state.winner = None
+            st.session_state.bridges = make_ladder(count)
+            st.session_state.prize = secrets.randbelow(count)
+
+    with visual:
+        components.html(
+            render_stage(count, method, st.session_state.winner, st.session_state.bridges, st.session_state.prize),
+            height=560,
+            scrolling=True,
+        )
+
+
+if __name__ == "__main__":
+    main()
